@@ -214,3 +214,4 @@ static inline void global_filetable_delayed_print(struct mount *mnt)
 }
 
 #endif /* CONFIG_FILE_TABLE_DEBUG */
+int path_umount(struct path *path, int flags);
