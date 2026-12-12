@@ -41,6 +41,10 @@ case "$1" in
                 sed -i '/kernelsu/d; /KernelSU/d' drivers/Kconfig drivers/Makefile
                 curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
                 curl -LSs "https://raw.githubusercontent.com/JackA1ltman/NonGKI_Kernel_Build_2nd/mainline/Patches/syscall_hook_patches.sh" | bash
+                sed -i 's/CONFIG_KSU_MANUAL_HOOK/CONFIG_KSU/g' fs/exec.c fs/open.c fs/read_write.c fs/stat.c drivers/input/input.c kernel/reboot.c kernel/sys.c 2>/dev/null || true
+                if ! grep -q "extern.*ksu_handle_faccessat" fs/open.c; then
+                        sed -i '0,/^#include/{s//\#ifdef CONFIG_KSU\nextern int ksu_handle_faccessat(int *dfd, const char __user **filename_user, int *mode, int *flags);\n\#endif\n&/}' fs/open.c
+                fi
                 if [ -f KernelSU-Next/kernel/sulog/event.c ]; then
                         sed -i 's/KERNEL_VERSION(4, 19, 0)/KERNEL_VERSION(4, 14, 0)/g' KernelSU-Next/kernel/sulog/event.c
                 fi
