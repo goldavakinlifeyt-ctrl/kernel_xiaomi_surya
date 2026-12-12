@@ -39,7 +39,8 @@ case "$1" in
                 set_cfg CONFIG_KSU y
                 rm -rf drivers/kernelsu KernelSU-Next
                 sed -i '/kernelsu/d; /KernelSU/d' drivers/Kconfig drivers/Makefile
-                curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s v3.4.0-legacy
+                curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
+                git -C KernelSU-Next fetch --depth=100 origin legacy && git -C KernelSU-Next checkout 465490a2
                 curl -LSs "https://raw.githubusercontent.com/JackA1ltman/NonGKI_Kernel_Build_2nd/mainline/Patches/syscall_hook_patches.sh" | bash
                 if [ -f KernelSU-Next/kernel/sulog/event.c ]; then
                         sed -i 's/KERNEL_VERSION(4, 19, 0)/KERNEL_VERSION(4, 14, 0)/g' KernelSU-Next/kernel/sulog/event.c
