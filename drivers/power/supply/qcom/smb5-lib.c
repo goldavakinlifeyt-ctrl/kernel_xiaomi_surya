@@ -16,6 +16,8 @@
 #include <linux/regmap.h>
 #include <linux/delay.h>
 #include <linux/power_supply.h>
+#include <linux/sysfs.h>
+#include <linux/kobject.h>
 #include <linux/regulator/driver.h>
 #include <linux/qpnp/qpnp-revid.h>
 #include <linux/irq.h>
@@ -55,6 +57,52 @@
 	&& (!chg->typec_legacy || chg->typec_legacy_use_rp_icl))
 
 static int bypass_charging = 0;
+
+#define FAST_CHARGE_USB_UA 900000
+static int force_fast_charge = 1;
+
+static ssize_t force_fast_charge_show(struct kobject *kobj,
+		struct kobj_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%d\n", force_fast_charge);
+}
+
+static ssize_t force_fast_charge_store(struct kobject *kobj,
+		struct kobj_attribute *attr, const char *buf, size_t count)
+{
+	int val;
+
+	if (kstrtoint(buf, 10, &val) || val < 0 || val > 1)
+		return -EINVAL;
+	force_fast_charge = val;
+	return count;
+}
+
+static struct kobj_attribute force_fast_charge_attr =
+	__ATTR(force_fast_charge, 0664, force_fast_charge_show,
+	       force_fast_charge_store);
+
+static struct attribute *fast_charge_attrs[] = {
+	&force_fast_charge_attr.attr,
+	NULL,
+};
+
+static struct attribute_group fast_charge_attr_group = {
+	.attrs = fast_charge_attrs,
+};
+
+static int __init fast_charge_init(void)
+{
+	struct kobject *kobj = kobject_create_and_add("fast_charge", kernel_kobj);
+	if (!kobj)
+		return -ENOMEM;
+	if (sysfs_create_group(kobj, &fast_charge_attr_group)) {
+		kobject_put(kobj);
+		return -ENOMEM;
+	}
+	return 0;
+}
+late_initcall(fast_charge_init);
 static void update_sw_icl_max(struct smb_charger *chg, int pst);
 static int smblib_get_prop_typec_mode(struct smb_charger *chg);
 
@@ -4951,6 +4999,8 @@ static int smblib_handle_usb_current(struct smb_charger *chg,
 			 */
 			chg->real_charger_type = POWER_SUPPLY_TYPE_USB;
 			chg->usb_psy_desc.type = POWER_SUPPLY_TYPE_USB;
+			if (force_fast_charge && usb_current > 0 && usb_current < FAST_CHARGE_USB_UA)
+				usb_current = FAST_CHARGE_USB_UA;
 			rc = vote(chg->usb_icl_votable, USB_PSY_VOTER,
 						true, usb_current);
 			if (rc < 0)
@@ -4973,6 +5023,9 @@ static int smblib_handle_usb_current(struct smb_charger *chg,
 		/* if flash is active force 500mA */
 		if ((usb_current < SDP_CURRENT_UA) && is_flash_active(chg))
 			usb_current = SDP_CURRENT_UA;
+
+		if (force_fast_charge && usb_current > 0 && usb_current < FAST_CHARGE_USB_UA)
+			usb_current = FAST_CHARGE_USB_UA;
 
 		rc = vote(chg->usb_icl_votable, USB_PSY_VOTER, true,
 					usb_current);
@@ -8595,7 +8648,7 @@ static void smblib_micro_usb_switch_work(struct work_struct *work)
 			smblib_handle_usb_current(chg, DCP_CURRENT_UA);
 		else if ((is_dc_9v_present == 0)
 			&& (chg->real_charger_type == POWER_SUPPLY_TYPE_USB))
-			smblib_handle_usb_current(chg, SDP_CURRENT_UA);
+			smblib_handle_usb_current(chg, force_fast_charge ? FAST_CHARGE_USB_UA : SDP_CURRENT_UA);
 	} else {
 		smblib_notify_usb_host(chg, false);
 		msleep(100);
