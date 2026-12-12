@@ -89,7 +89,7 @@ jobs:
             - **Developer:** GoldAvakin (@goldavakinlifeyt-ctrl)
             - **Device:** POCO X3 NFC (surya / karna)
             - **Kernel Version:** 4.14.357 (Clang 21 LTO)
-            - **Root:** KernelSU-Next v3.4.0-legacy (UAPI 5 / Manual Hook)
+            - **Root:** KernelSU-Next (legacy-susfs-v2 / Manual Hook) + SUSFS v2.4.0
             - **Features:** ZRAM LZ4, TCP BBR, Lightweight Tuned
 
             ### Notes

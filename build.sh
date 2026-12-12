@@ -51,6 +51,9 @@ case "$1" in
                 if [ -f KernelSU-Next/kernel/sulog/event.c ]; then
                         sed -i 's/KERNEL_VERSION(4, 19, 0)/KERNEL_VERSION(4, 14, 0)/g' KernelSU-Next/kernel/sulog/event.c
                 fi
+                if [ -f KernelSU-Next/kernel/supercall/supercall.c ]; then
+                        sed -i 's/susfs_add_try_umount(arg);/\/\* deprecated in SUSFS v2.4.0 \*\//g' KernelSU-Next/kernel/supercall/supercall.c
+                fi
                 python3 - << 'PYEOF'
 from pathlib import Path
 import re
