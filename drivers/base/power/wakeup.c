@@ -7,6 +7,8 @@
  */
 
 #include <linux/device.h>
+#include <linux/ctype.h>
+#include <linux/miscdevice.h>
 #include <linux/slab.h>
 #include <linux/sched/signal.h>
 #include <linux/capability.h>
@@ -577,8 +579,70 @@ static bool wakeup_source_not_registered(struct wakeup_source *ws)
  * core of the event by incrementing the counter of of wakeup events being
  * processed.
  */
+
+/* Boeffla Wakelock Blocker */
+#define BOEFFLA_WL_BUF_LEN 1024
+static char wl_blocker_list[BOEFFLA_WL_BUF_LEN] =
+	"qcom_rx_wakelock;wlan;wlan_rx_wake;wlan_ctrl_wake;wlan_tx_wake;NETLINK;IPA_WS;hal_bluetooth_lock;";
+
+static bool is_wakelock_blocked(const char *name)
+{
+	char *p = wl_blocker_list;
+	size_t nlen;
+
+	if (!name || !*name || !*wl_blocker_list)
+		return false;
+	nlen = strlen(name);
+	while (*p) {
+		char *sep = strchr(p, ';');
+		size_t len = sep ? (size_t)(sep - p) : strlen(p);
+		if (len == nlen && !strncmp(p, name, len))
+			return true;
+		if (!sep)
+			break;
+		p = sep + 1;
+	}
+	return false;
+}
+
+static ssize_t wakelock_blocker_show(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%s\n", wl_blocker_list);
+}
+
+static ssize_t wakelock_blocker_store(struct device *dev,
+		struct device_attribute *attr, const char *buf, size_t count)
+{
+	size_t len = min(count, (size_t)(BOEFFLA_WL_BUF_LEN - 1));
+	memcpy(wl_blocker_list, buf, len);
+	wl_blocker_list[len] = '\0';
+	while (len > 0 && isspace((unsigned char)wl_blocker_list[len - 1]))
+		wl_blocker_list[--len] = '\0';
+	return count;
+}
+
+static DEVICE_ATTR(wakelock_blocker, 0664, wakelock_blocker_show, wakelock_blocker_store);
+
+static struct miscdevice boeffla_wl_blocker_device = {
+	.minor = MISC_DYNAMIC_MINOR,
+	.name = "boeffla_wakelock_blocker",
+};
+
+static int __init boeffla_wl_blocker_init(void)
+{
+	int ret = misc_register(&boeffla_wl_blocker_device);
+	if (!ret)
+		ret = device_create_file(boeffla_wl_blocker_device.this_device, &dev_attr_wakelock_blocker);
+	return ret;
+}
+late_initcall(boeffla_wl_blocker_init);
+
 static void wakeup_source_activate(struct wakeup_source *ws)
 {
+	if (is_wakelock_blocked(ws->name))
+		return;
+
 	unsigned int cec;
 
 	if (WARN_ONCE(wakeup_source_not_registered(ws),
