@@ -35,11 +35,19 @@ set_cfg() {
 
 # Setup Root
 case "$1" in
-	KSU)
-		set_cfg CONFIG_KSU y ;;
-	NoKSU)
-		set_cfg CONFIG_KSU n ;;
-	*) echo "Unknown root: $1"; exit 1 ;;
+        KSU)
+                set_cfg CONFIG_KSU y
+                rm -rf drivers/kernelsu KernelSU-Next
+                sed -i '/kernelsu/d; /KernelSU/d' drivers/Kconfig drivers/Makefile
+                curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
+                curl -LSs "https://raw.githubusercontent.com/JackA1ltman/NonGKI_Kernel_Build_2nd/mainline/Patches/syscall_hook_patches.sh" | bash
+                if [ -f KernelSU-Next/kernel/sulog/event.c ]; then
+                        sed -i 's/KERNEL_VERSION(4, 19, 0)/KERNEL_VERSION(4, 14, 0)/g' KernelSU-Next/kernel/sulog/event.c
+                fi
+                ;;
+        NoKSU)
+                set_cfg CONFIG_KSU n ;;
+        *) echo "Unknown root: $1"; exit 1 ;;
 esac
 
 # Kernel Compiler
