@@ -41,17 +41,22 @@ case "$1" in
                 sed -i '/kernelsu/d; /KernelSU/d' drivers/Kconfig drivers/Makefile
                 curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
                 curl -LSs "https://raw.githubusercontent.com/JackA1ltman/NonGKI_Kernel_Build_2nd/mainline/Patches/syscall_hook_patches.sh" | bash
-                sed -i 's/CONFIG_KSU_MANUAL_HOOK/CONFIG_KSU/g' fs/exec.c fs/open.c fs/read_write.c fs/stat.c drivers/input/input.c kernel/reboot.c kernel/sys.c 2>/dev/null || true
-                if ! grep -q "extern.*ksu_handle_faccessat" fs/open.c; then
-                        sed -i '0,/^#include/{s//\#ifdef CONFIG_KSU\nextern int ksu_handle_faccessat(int *dfd, const char __user **filename_user, int *mode, int *flags);\n\#endif\n&/}' fs/open.c
-                fi
-                sed -i 's/CONFIG_KSU_MANUAL_HOOK/CONFIG_KSU/g' fs/exec.c fs/open.c fs/read_write.c fs/stat.c drivers/input/input.c kernel/reboot.c kernel/sys.c 2>/dev/null || true
-                if ! grep -q "extern.*ksu_handle_faccessat" fs/open.c; then
-                        sed -i '0,/^#include/{s//\#ifdef CONFIG_KSU\nextern int ksu_handle_faccessat(int *dfd, const char __user **filename_user, int *mode, int *flags);\n\#endif\n&/}' fs/open.c
-                fi
                 if [ -f KernelSU-Next/kernel/sulog/event.c ]; then
                         sed -i 's/KERNEL_VERSION(4, 19, 0)/KERNEL_VERSION(4, 14, 0)/g' KernelSU-Next/kernel/sulog/event.c
                 fi
+                python3 - << 'PYEOF'
+from pathlib import Path
+import re
+for f in ["fs/exec.c", "fs/open.c", "fs/read_write.c", "fs/stat.c", "drivers/input/input.c", "kernel/reboot.c", "kernel/sys.c"]:
+    p = Path(f)
+    if p.exists():
+        t = p.read_text()
+        t = re.sub(r'CONFIG_KSU_(MANUAL|SYSCALL)_HOOKS?', 'CONFIG_KSU', t)
+        if f == "fs/open.c" and "ksu_handle_faccessat" in t:
+            decl = "\n#ifdef CONFIG_KSU\nextern int ksu_handle_faccessat(int *dfd, const char __user **filename_user, int *mode, int *flags);\n#endif\n"
+            t = t.replace("long do_faccessat(", decl + "long do_faccessat(", 1)
+        p.write_text(t)
+PYEOF
                 ;;
         NoKSU)
                 set_cfg CONFIG_KSU n ;;
