@@ -24,7 +24,7 @@ fi
 DEFCONFIG="arch/arm64/configs/surya_defconfig"
 
 # Set kernel name
-KERNEL_NAME="rethinking-$1-$DATE.zip"
+KERNEL_NAME="Gold-Avakin-Kernel-$1-$DATE.zip"
 
 # Simple sed function
 set_cfg() {
@@ -46,8 +46,8 @@ esac
 function KERNEL_COMPILE() {
 	# Set environment variables
 	export USE_CCACHE=1
-	export KBUILD_BUILD_HOST=builder
-	export KBUILD_BUILD_USER=khayloaf
+	export KBUILD_BUILD_HOST=GoldPatch
+	export KBUILD_BUILD_USER=GoldAvakin
 
 	# Create output directory and do a clean build
 	rm -rf out anykernel && mkdir -p out

@@ -23,8 +23,6 @@ jobs:
         include:
           - variant: "staging"
             root: "KSU"
-          - variant: "staging"
-            root: "NoKSU"
 
     steps:
     - name: Checkout Source
@@ -46,7 +44,7 @@ jobs:
     - name: Upload artifact
       uses: actions/upload-artifact@v4
       with:
-        name: rethinking-${{ env.VARIANT }}-${{ env.ROOT }}-${{ env.DATE }}
+        name: Gold-Avakin-Kernel-${{ env.VARIANT }}-${{ env.ROOT }}-${{ env.DATE }}
         path: ${{ env.ARTIFACT }}/*
 
   create_release:
@@ -63,7 +61,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git remote set-url origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/Cilok-LAB/android_kernel_xiaomi_surya
+          git remote set-url origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}
 
       - name: Set DATE and TAG
         run: |
