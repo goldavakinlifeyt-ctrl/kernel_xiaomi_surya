@@ -54,6 +54,9 @@ case "$1" in
                 if [ -f KernelSU-Next/kernel/supercall/supercall.c ]; then
                         sed -i 's/susfs_add_try_umount(arg);/\/\* deprecated in SUSFS v2.4.0 \*\//g' KernelSU-Next/kernel/supercall/supercall.c
                 fi
+                if [ -f KernelSU-Next/kernel/hook/setuid_hook.c ]; then
+                        sed -i 's/susfs_try_umount(new_uid);/\/\* deprecated in SUSFS v2.4.0 \*\//g' KernelSU-Next/kernel/hook/setuid_hook.c
+                fi
                 python3 - << 'PYEOF'
 from pathlib import Path
 import re
