@@ -39,8 +39,17 @@ case "$1" in
                 set_cfg CONFIG_KSU y
                 rm -rf drivers/kernelsu KernelSU-Next
                 sed -i '/kernelsu/d; /KernelSU/d' drivers/Kconfig drivers/Makefile
-                curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
-                git -C KernelSU-Next fetch --depth=100 origin legacy && git -C KernelSU-Next checkout 465490a2
+                curl -LSs "https://raw.githubusercontent.com/sidex15/KernelSU-Next/legacy-susfs-v2/kernel/setup.sh" | bash -s legacy-susfs-v2
+                rm -rf /tmp/nongki /tmp/susfs4ksu
+                git clone --depth=1 https://github.com/JackA1ltman/NonGKI_Kernel_Build_2nd.git /tmp/nongki
+                find /tmp/nongki -name "susfs.c" -exec cp -f {} fs/ \;
+                find /tmp/nongki -name "susfs*.h" -exec cp -f {} include/linux/ \;
+                if [ ! -f fs/susfs.c ]; then
+                        git clone --depth=1 -b kernel-4.14 https://gitlab.com/simonpunk/susfs4ksu.git /tmp/susfs4ksu
+                        cp -f /tmp/susfs4ksu/kernel_patches/fs/* fs/
+                        cp -f /tmp/susfs4ksu/kernel_patches/include/linux/* include/linux/
+                fi
+                patch -p1 -N --forward < /tmp/nongki/Patches/Patch/susfs_patch_to_4.14.patch || { echo "=== SUSFS REJECTS ==="; find . -name "*.rej" -exec head -n 40 {} +; true; }
                 curl -LSs "https://raw.githubusercontent.com/JackA1ltman/NonGKI_Kernel_Build_2nd/mainline/Patches/syscall_hook_patches.sh" | bash
                 if [ -f KernelSU-Next/kernel/sulog/event.c ]; then
                         sed -i 's/KERNEL_VERSION(4, 19, 0)/KERNEL_VERSION(4, 14, 0)/g' KernelSU-Next/kernel/sulog/event.c
