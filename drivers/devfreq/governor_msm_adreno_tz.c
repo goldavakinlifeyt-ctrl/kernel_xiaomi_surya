@@ -57,6 +57,18 @@ static DEFINE_SPINLOCK(tz_lock);
 
 #define TAG "msm_adreno_tz: "
 
+static bool adreno_idler_active = true;
+module_param_named(adreno_idler_active, adreno_idler_active, bool, 0664);
+
+static unsigned int adreno_idler_downdifferential = 20;
+module_param_named(adreno_idler_downdifferential, adreno_idler_downdifferential, uint, 0664);
+
+static unsigned int adreno_idler_idlewait = 20;
+module_param_named(adreno_idler_idlewait, adreno_idler_idlewait, uint, 0664);
+
+static unsigned int adreno_idler_idle_cnt;
+
+
 static atomic_long_t suspend_time;
 static atomic_long_t suspend_start;
 static atomic_long_t acc_total, acc_relative_busy;
@@ -402,6 +414,19 @@ static int tz_get_target_freq(struct devfreq *devfreq, unsigned long *freq)
 	}
 
 	*freq = devfreq->profile->freq_table[level];
+
+	if (adreno_idler_active && stats.total_time > 0) {
+		unsigned long busy_pct = (stats.busy_time * 100) / stats.total_time;
+		if (busy_pct < adreno_idler_downdifferential) {
+			if (++adreno_idler_idle_cnt >= adreno_idler_idlewait) {
+				adreno_idler_idle_cnt = adreno_idler_idlewait;
+				*freq = devfreq->profile->freq_table[devfreq->profile->max_state - 1];
+			}
+		} else {
+			adreno_idler_idle_cnt = 0;
+		}
+	}
+
 	return 0;
 }
 

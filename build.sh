@@ -57,6 +57,7 @@ case "$1" in
                 if [ -f KernelSU-Next/kernel/hook/setuid_hook.c ]; then
                         sed -i 's/susfs_try_umount(new_uid);/\/\* deprecated in SUSFS v2.4.0 \*\//g' KernelSU-Next/kernel/hook/setuid_hook.c
                 fi
+                grep -rl 'KERNEL_SU_UAPI_VERSION' KernelSU-Next/kernel/ | xargs -r sed -i 's/#define KERNEL_SU_UAPI_VERSION 4/#define KERNEL_SU_UAPI_VERSION 5/g'
                 python3 - << 'PYEOF'
 from pathlib import Path
 import re
