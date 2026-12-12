@@ -105,10 +105,13 @@ function KERNEL_RESULT() {
 	git clone https://github.com/kylieeXD/AK3-Surya.git -b staging anykernel
         rm -f anykernel/banner* anykernel/*.png anykernel/*.jpg 2>/dev/null || true
         cat << 'BANNER' > anykernel/banner
-========================================
-       Gold Avakin Kernel (surya)
-     KernelSU-Next | POCO X3 NFC
-========================================
+================================================
+          Gold Avakin Kernel (surya)
+     Developer : GoldAvakin
+     GitHub    : goldavakinlifeyt-ctrl
+     Root      : KernelSU-Next (Manual Hook)
+     Support   : MIUI/HyperOS & AOSP (A11-A17)
+================================================
 BANNER
         sed -i 's/kernel.string=.*/kernel.string=Gold Avakin Kernel by GoldAvakin/' anykernel/anykernel.sh
 

@@ -12,7 +12,7 @@ jobs:
     steps:
       - id: setdate
         run: |
-          echo "DATE=$(TZ=Asia/Jakarta date +%Y%m%d%H%M)" >> $GITHUB_OUTPUT
+          echo "DATE=$(TZ=Asia/Jakarta date +%Y%m%d%H%M%S)" >> $GITHUB_OUTPUT
 
   build_kernel:
     name: Build Kernel and Release
@@ -74,8 +74,8 @@ jobs:
 
       - name: Create Git tag
         run: |
-          git tag -a "$TAG" -m "ilysm tirr"
-          git push origin "$TAG"
+          git tag -fa "$TAG" -m "Gold Avakin Kernel $TAG"
+          git push -f origin "$TAG"
 
       - name: Upload artifacts to release
         uses: softprops/action-gh-release@v1
@@ -85,29 +85,13 @@ jobs:
           tag_name: ${{ env.TAG }}
           files: artifact/**
           body: |
-            Device Target: POCO X3 NFC (surya)
-            Kernel Source: https://github.com/Cilok-LAB/android_kernel_xiaomi_surya.git
-            Kernel Version: 4.14.357
-            Clang Version: AOSP Clang v21.0.0
-
-            ### Changelog:
-            - https://github.com/Cilok-LAB/android_kernel_xiaomi_surya/commits/rethinking
+            ## Gold Avakin Kernel (surya / karna)
+            - **Developer:** GoldAvakin (@goldavakinlifeyt-ctrl)
+            - **Device:** POCO X3 NFC (surya / karna)
+            - **Kernel Version:** 4.14.357 (Clang 21 LTO)
+            - **Root:** KernelSU-Next v3.4.0-legacy (UAPI 5 / Manual Hook)
+            - **Features:** ZRAM LZ4, TCP BBR, Lightweight Tuned
 
             ### Notes
-            *Flash carefully. Do not interrupt the synchronization.*
-            *MIUI/HyperOS and AOSP/A support*
-            *Android 11-17 support*
-
-            ### Flash this module if you using ksu variant:
-            - https://github.com/backslashxx/mountify/releases/tag/203
-
-            ### Recommend Manager (Choose one!):
-            - Official KernelSU: https://t.me/CilokG05/492
-            - KernelSU-Next: https://t.me/CilokG05/489
-            - xxKernelSU: https://t.me/CilokG05/491
-            - KowSU: https://t.me/CilokG05/493
-            - MamboSU: https://t.me/CilokG05/494
-            - Wild KSU: https://t.me/CilokG05/497
-            - Rsuntk KSU: https://t.me/CilokG05/490
-            - ReSukiSU: https://t.me/CilokG05/495
-            - SukiSU-Ultra: https://t.me/CilokG05/496
+            *Flash carefully via Recovery (AnyKernel3). Always backup Boot first.*
+            *MIUI/HyperOS & AOSP (Android 11-17) supported.*
