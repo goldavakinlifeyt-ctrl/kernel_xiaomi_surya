@@ -39,27 +39,16 @@ case "$1" in
                 set_cfg CONFIG_KSU y
                 rm -rf drivers/kernelsu KernelSU-Next
                 sed -i '/kernelsu/d; /KernelSU/d' drivers/Kconfig drivers/Makefile
-                git clone --depth=1 -b legacy-susfs-v2 https://github.com/sidex15/KernelSU-Next.git KernelSU-Next
+                git clone -b legacy https://github.com/KernelSU-Next/KernelSU-Next.git KernelSU-Next
                 ln -sf ../KernelSU-Next/kernel drivers/kernelsu
                 grep -q 'drivers/kernelsu/Kconfig' drivers/Kconfig || sed -i '/^endmenu$/i source "drivers/kernelsu/Kconfig"' drivers/Kconfig
                 grep -q 'CONFIG_KSU' drivers/Makefile || echo 'obj-$(CONFIG_KSU) += kernelsu/' >> drivers/Makefile
+                python3 scripts/patch_ksun_susfs.py
                 rm -rf /tmp/nongki
                 git clone --depth=1 https://github.com/JackA1ltman/NonGKI_Kernel_Build_2nd.git /tmp/nongki
                 patch -p1 -N --forward < /tmp/nongki/Patches/Patch/susfs_patch_to_4.14.patch || true
                 python3 scripts/patch_susfs.py
                 curl -LSs "https://raw.githubusercontent.com/JackA1ltman/NonGKI_Kernel_Build_2nd/mainline/Patches/syscall_hook_patches.sh" | bash
-                if [ -f KernelSU-Next/kernel/sulog/event.c ]; then
-                        sed -i 's/KERNEL_VERSION(4, 19, 0)/KERNEL_VERSION(4, 14, 0)/g' KernelSU-Next/kernel/sulog/event.c
-                fi
-                if [ -f KernelSU-Next/kernel/supercall/supercall.c ]; then
-                        sed -i 's/susfs_add_try_umount(arg);/\/\* deprecated in SUSFS v2.4.0 \*\//g' KernelSU-Next/kernel/supercall/supercall.c
-                fi
-                if [ -f KernelSU-Next/kernel/hook/setuid_hook.c ]; then
-                        sed -i 's/susfs_try_umount(new_uid);/\/\* deprecated in SUSFS v2.4.0 \*\//g' KernelSU-Next/kernel/hook/setuid_hook.c
-                fi
-                if [ -f KernelSU-Next/uapi/supercall.h ]; then
-                        sed -i 's/KERNEL_SU_UAPI_VERSION = 4;/KERNEL_SU_UAPI_VERSION = 5;/g' KernelSU-Next/uapi/supercall.h
-                fi
                 python3 - << 'PYEOF'
 from pathlib import Path
 import re
@@ -71,6 +60,11 @@ for f in ["fs/exec.c", "fs/open.c", "fs/read_write.c", "fs/stat.c", "drivers/inp
         if f == "fs/open.c" and "ksu_handle_faccessat" in t:
             decl = "\n#ifdef CONFIG_KSU\nextern int ksu_handle_faccessat(int *dfd, const char __user **filename_user, int *mode, int *flags);\n#endif\n"
             t = t.replace("long do_faccessat(", decl + "long do_faccessat(", 1)
+        if f == "kernel/sys.c" and "ksu_handle_setresuid" in t:
+            # Official KernelSU-Next legacy hooks setresuid natively via LSM (task_fix_setuid)
+            # with a 2-arg signature; strip any 3-arg syscall_hook_patches.sh injection.
+            t = re.sub(r'#ifdef CONFIG_KSU\nextern int ksu_handle_setresuid\([^)]*\);\n#endif\n?', '', t)
+            t = re.sub(r'#ifdef CONFIG_KSU\n\s*\(void\)ksu_handle_setresuid\([^)]*\);\n#endif\n?', '', t)
         p.write_text(t)
 PYEOF
                 ;;
@@ -102,7 +96,7 @@ function KERNEL_COMPILE() {
 	make O=out ARCH=arm64 surya_defconfig
 
 	# Build the kernel with clang
-	make -j$(nproc --all) O=out ARCH=arm64 CC=clang LD=ld.lld AS=llvm-as AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_COMPAT=arm-linux-gnueabi- LLVM=1 LLVM_IAS=1
+	make -j$(nproc --all) O=out ARCH=arm64 CC=clang LD=ld.lld AS=llvm-as AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_COMPAT=arm-linux-gnueabi- LLVM=1 LLVM_IAS=1 KSU_VERSION_TAG_OVERRIDE=v3.5.0-legacy-susfs-v2
 }
 
 # Kernel Results

@@ -89,7 +89,7 @@ jobs:
             - **Developer:** GoldAvakin (@goldavakinlifeyt-ctrl)
             - **Device:** POCO X3 NFC (surya / karna)
             - **Kernel Version:** 4.14.357 (Clang 21 LTO)
-            - **Root:** KernelSU-Next (legacy-susfs-v2 / UAPI 5 / Manual Hook) + SUSFS v2.4.0
+            - **Root:** KernelSU-Next (v3.5.0 / legacy / UAPI 7 / Manual Hook) + SUSFS v2.4.0
             - **Features:** ZRAM LZ4, TCP BBR, schedutil+WALT, 300Hz, Adreno Idler, Anxiety I/O, Boeffla Wakelock Blocker, Bypass Charging, USB Fast Charge (900mA), 33W BQ2597x, Stock /proc/config.gz Spoof
 
             ### Notes
